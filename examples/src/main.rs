@@ -6,7 +6,8 @@ use binance::account::*;
 use binance::market::*;
 use binance::userstream::*;
 use binance::websockets::*;
-use binance::model::{AccountUpdateEvent, KlineEvent, OrderTradeEvent, TradesEvent, DayTickerEvent};
+use binance::model::{AccountUpdateEvent, KlineEvent, OrderTradeEvent,
+                     TradesEvent, DayTickerEvent, OrderBook, DepthOrderBookEvent};
 
 fn main() {
     general();
@@ -46,38 +47,38 @@ fn account() {
         Err(e) => println!("Error: {}", e),
     }
 
-    match account.get_open_orders("WTCETH".into()) {
+    match account.get_open_orders("WTCETH") {
         Ok(answer) => println!("{:?}", answer),
         Err(e) => println!("Error: {}", e),
     }
 
-    match account.limit_buy("WTCETH".into(), 10, 0.014000) {
+    match account.limit_buy("WTCETH", 10, 0.014000) {
         Ok(answer) => println!("{:?}", answer),
         Err(e) => println!("Error: {}", e),
     }
 
-    match account.market_buy("WTCETH".into(), 5) {
+    match account.market_buy("WTCETH", 5) {
         Ok(answer) => println!("{:?}", answer),
         Err(e) => println!("Error: {}", e),
     }
 
-    match account.limit_sell("WTCETH".into(), 10, 0.035000) {
+    match account.limit_sell("WTCETH", 10, 0.035000) {
         Ok(answer) => println!("{:?}", answer),
         Err(e) => println!("Error: {}", e),
     }
 
-    match account.market_sell("WTCETH".into(), 5) {
+    match account.market_sell("WTCETH", 5) {
         Ok(answer) => println!("{:?}", answer),
         Err(e) => println!("Error: {}", e),
     }
 
     let order_id = 1_957_528;
-    match account.order_status("WTCETH".into(), order_id) {
+    match account.order_status("WTCETH", order_id) {
         Ok(answer) => println!("{:?}", answer),
         Err(e) => println!("Error: {}", e),
     }
 
-    match account.cancel_order("WTCETH".into(), order_id) {
+    match account.cancel_order("WTCETH", order_id) {
         Ok(answer) => println!("{:?}", answer),
         Err(e) => println!("Error: {}", e),
     }
@@ -87,7 +88,7 @@ fn account() {
         Err(e) => println!("Error: {}", e),
     }
 
-    match account.trade_history("WTCETH".into()) {
+    match account.trade_history("WTCETH") {
         Ok(answer) => println!("{:?}", answer),
         Err(e) => println!("Error: {}", e),
     }
@@ -97,7 +98,7 @@ fn market_data() {
     let market: Market = Binance::new(None, None);
 
     // Order book
-    match market.get_depth("BNBETH".into()) {
+    match market.get_depth("BNBETH") {
         Ok(answer) => println!("{:?}", answer),
         Err(e) => println!("Error: {}", e),
     }
@@ -130,7 +131,7 @@ fn market_data() {
     }
 
     // 24hr ticker price change statistics
-    match market.get_24h_price_stats("BNBETH".into()) {
+    match market.get_24h_price_stats("BNBETH") {
         Ok(answer) => println!(
             "Open Price: {}, Higher Price: {}, Lower Price: {:?}",
             answer.open_price, answer.high_price, answer.low_price
@@ -207,6 +208,20 @@ fn market_websocket() {
                 event.symbol, event.price, event.qty
             );
         }
+
+        fn depth_orderbook_handler(&self, event: &DepthOrderBookEvent) {
+            println!(
+                "Symbol: {}, Bids: {:?}, Ask: {:?}",
+                event.symbol, event.bids, event.asks
+            );
+        }
+
+        fn partial_orderbook_handler(&self, order_book: &OrderBook) {
+            println!(
+                "last_update_id: {}, Bids: {:?}, Ask: {:?}",
+                order_book.last_update_id, order_book.bids, order_book.asks
+            );
+        }
     }
 
     let agg_trade: String = format!("{}@aggTrade", "ethbtc");
@@ -221,7 +236,7 @@ fn all_trades_websocket() {
     struct WebSocketHandler;
 
     impl DayTickerEventHandler for WebSocketHandler {
-        fn day_ticker_handler(&self, events: &Vec<DayTickerEvent>) {
+        fn day_ticker_handler(&self, events: &[DayTickerEvent]) {
             for event in events {
                 println!(
                     "Symbol: {}, price: {}, qty: {}",

@@ -14,10 +14,12 @@ pub struct Market {
 // Market Data endpoints
 impl Market {
     // Order book (Default 100; max 100)
-    pub fn get_depth(&self, symbol: String) -> Result<(OrderBook)> {
+    pub fn get_depth<S>(&self, symbol: S) -> Result<(OrderBook)>
+        where S: Into<String>
+    {
         let mut parameters: BTreeMap<String, String> = BTreeMap::new();
 
-        parameters.insert("symbol".into(), symbol);
+        parameters.insert("symbol".into(), symbol.into());
         let request = build_request(&parameters);
 
         let data = self.client.get("/api/v1/depth", &request)?;
@@ -37,14 +39,16 @@ impl Market {
     }
 
     // Latest price for ONE symbol.
-    pub fn get_price(&self, symbol: &str) -> Result<(f64)> {
+    pub fn get_price<S>(&self, symbol: S) -> Result<(f64)>
+        where S: Into<String>
+    {
         match self.get_all_prices() {
             Ok(answer) => match answer {
                 Prices::AllPrices(prices) => {
+                    let cmp_symbol = symbol.into();
                     for par in prices {
-                        if par.symbol == symbol {
-                            let price: f64 = par.price.parse()?;
-                            return Ok(price);
+                        if par.symbol == cmp_symbol {
+                            return Ok(par.price);
                         }
                     }
                     bail!("Symbol not found");
@@ -65,12 +69,15 @@ impl Market {
     }
 
     // -> Best price/qty on the order book for ONE symbol
-    pub fn get_book_ticker(&self, symbol: &str) -> Result<(Tickers)> {
+    pub fn get_book_ticker<S>(&self, symbol: S) -> Result<(Tickers)> 
+        where S: Into<String>
+    {
         match self.get_all_book_tickers() {
             Ok(answer) => match answer {
                 BookTickers::AllBookTickers(book_tickers) => {
+                    let cmp_symbol = symbol.into();
                     for obj in book_tickers {
-                        if obj.symbol == symbol {
+                        if obj.symbol == cmp_symbol {
                             let ticker: Tickers = obj;
                             return Ok(ticker);
                         }
@@ -83,10 +90,12 @@ impl Market {
     }
 
     // 24hr ticker price change statistics
-    pub fn get_24h_price_stats(&self, symbol: String) -> Result<(PriceStats)> {
+    pub fn get_24h_price_stats<S>(&self, symbol: S) -> Result<(PriceStats)>
+        where S: Into<String>
+    {
         let mut parameters: BTreeMap<String, String> = BTreeMap::new();
 
-        parameters.insert("symbol".into(), symbol);
+        parameters.insert("symbol".into(), symbol.into());
         let request = build_request(&parameters);
 
         let data = self.client.get("/api/v1/ticker/24hr", &request)?;

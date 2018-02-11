@@ -15,6 +15,8 @@ static EXECUTION_REPORT: &'static str = "executionReport";
 
 static KLINE: &'static str = "kline";
 static AGGREGATED_TRADE: &'static str = "aggTrade";
+static DEPTH_ORDERBOOK : &'static str = "depthUpdate";
+static PARTIAL_ORDERBOOK : &'static str = "lastUpdateId";
 
 static DAYTICKER: &'static str = "24hrTicker";
 
@@ -25,10 +27,12 @@ pub trait UserStreamEventHandler {
 
 pub trait MarketEventHandler {
     fn aggregated_trades_handler(&self, event: &TradesEvent);
+    fn depth_orderbook_handler(&self, event: &DepthOrderBookEvent);
+    fn partial_orderbook_handler(&self, order_book: &OrderBook);
 }
 
 pub trait DayTickerEventHandler {
-    fn day_ticker_handler(&self, event: &Vec<DayTickerEvent>);
+    fn day_ticker_handler(&self, event: &[DayTickerEvent]);
 }
 
 pub trait KlineEventHandler {
@@ -132,6 +136,18 @@ impl WebSockets {
 
                     if let Some(ref h) = self.kline_handler {
                         h.kline_handler(&kline);
+                    }
+                } else if msg.find(PARTIAL_ORDERBOOK) != None {
+                    let partial_orderbook: OrderBook = from_str(msg.as_str()).unwrap();
+
+                    if let Some(ref h) = self.market_handler {
+                        h.partial_orderbook_handler(&partial_orderbook);
+                    }
+                } else if msg.find(DEPTH_ORDERBOOK) != None {
+                    let depth_orderbook: DepthOrderBookEvent = from_str(msg.as_str()).unwrap();
+
+                    if let Some(ref h) = self.market_handler {
+                        h.depth_orderbook_handler(&depth_orderbook);
                     }
                 }
             }
